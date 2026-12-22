@@ -1,0 +1,37 @@
+name: Build and test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: bash -leo pipefail {0}
+    steps:
+    - uses: actions/checkout@v7
+    - uses: mamba-org/setup-micromamba@v3
+      with:
+        environment-file: environment.yml
+    - name: Build
+      run: |
+        meson setup build --prefix "$CONDA_PREFIX" --libdir lib --werror \
+          -Dwith_tests=true -Dwith_examples=true -Dwith_apache_arrow=true
+        meson compile -C build
+    - name: Test
+      run: meson test -C build --print-errorlogs
+    - name: Use the installed files
+      run: |
+        meson install -C build
+        atmdist examples/hop.con
+        read -ra flags <<< "$(pkg-config --cflags atmdist)"
+        c++ -std=c++17 "${flags[@]}" -I "$CONDA_PREFIX/include" \
+          examples/simple_matrix.cpp -o "$RUNNER_TEMP/simple_matrix"
+        "$RUNNER_TEMP/simple_matrix"
+    - name: Build without the program
+      run: |
+        meson setup build_headers -Dwith_cli=disabled -Dwith_tests=true
+        meson test -C build_headers --print-errorlogs
