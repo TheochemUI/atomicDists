@@ -32,7 +32,7 @@ struct matrices<Eigen::Matrix<T, Eigen::Dynamic, Eigen::Dynamic>> {
 } // namespace traits
 
 template <typename MatrixType, typename DistanceFunction>
-auto rowwise_distances(const MatrixType& mat, DistanceFunction distanceFunc) {
+auto rowwise_distances(const MatrixType &mat, DistanceFunction distanceFunc) {
   using ValueType = typename traits::matrices<MatrixType>::value_type;
   size_t n = mat.rows();
   MatrixType result(n, n);

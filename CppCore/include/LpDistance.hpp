@@ -3,8 +3,7 @@
 #include <cmath>
 
 namespace atmdist::distance {
-template <typename T>
-class LpDistance {
+template <typename T> class LpDistance {
 public:
   explicit LpDistance(double p) : p_(p) {
     if (p_ <= 0) {
@@ -12,8 +11,7 @@ public:
     }
   }
 
-  T operator()(const std::vector<T> &vec1,
-               const std::vector<T> &vec2) const {
+  T operator()(const std::vector<T> &vec1, const std::vector<T> &vec2) const {
     if (vec1.size() != vec2.size()) {
       throw std::invalid_argument(
           "Vectors must have the same size for distance calculation");
@@ -31,4 +29,4 @@ public:
 private:
   double p_;
 };
-}
+} // namespace atmdist::distance

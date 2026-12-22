@@ -26,7 +26,7 @@ TEST(LpDistance, GeneralizedLpDistance) {
   std::vector<double> vec1 = {1.0, 2.0, 3.0};
   std::vector<double> vec2 = {4.0, 5.0, 6.0};
   LpDistance<double> dist(3); // L3 distance
-  EXPECT_DOUBLE_EQ(dist(vec1, vec2), std::pow(27 + 27 + 27, 1.0/3.0));
+  EXPECT_DOUBLE_EQ(dist(vec1, vec2), std::pow(27 + 27 + 27, 1.0 / 3.0));
 }
 
 TEST(LpDistance, InvalidP) {

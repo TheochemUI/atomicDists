@@ -1,7 +1,7 @@
 #include "../include/DistOps.hpp"
 #include "../include/EuclideanDistance.hpp"
-#include "../include/ManhattanDistance.hpp"
 #include "../include/LpDistance.hpp"
+#include "../include/ManhattanDistance.hpp"
 #include "../include/SimpleMatrix.hpp"
 #include <gtest/gtest.h>
 using namespace atmdist::types;
