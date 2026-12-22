@@ -1,7 +1,7 @@
 # To use:
 #
-#   $ micromamba create -f environment.yml  # `micromamba` works too for this command
-#   $ micromamba activate readcon_dev
+#   $ micromamba create -f environment.yml
+#   $ micromamba activate atmdist_dev
 #
 name: atmdist_dev
 channels:
@@ -10,11 +10,20 @@ dependencies:
   - compilers
   - meson
   - ninja
-  - cmake
   - pkg-config
-  # Backports away from C++20
+  # Backports away from C++20, found with CMake
   - range-v3
-  - fmt==9.1.0
+  - cmake
+  # The program
+  - readcon-core
+  - nlohmann_json
+  - libarrow-all
+  # To build minimage, which is not on conda-forge
+  - git
+  - rust
   # Tests
   - gtest
-  - gmock
+  - python
+  - numpy
+  - scipy
+  - pyarrow

@@ -1,5 +1,8 @@
-# Booleans
-option('with_tests', type : 'boolean', value : false)
-option('with_examples', type : 'boolean', value : false)
-option('with_fmt', type : 'boolean', value : false)
-option('with_apache_arrow', type : 'boolean', value : false)
+option('with_cli', type : 'feature', value : 'auto',
+       description : 'Build the program atmdist (needs readcon-core, minimage and nlohmann_json)')
+option('with_apache_arrow', type : 'boolean', value : false,
+       description : 'Let atmdist write Arrow files (needs Arrow C++)')
+option('with_examples', type : 'boolean', value : false,
+       description : 'Build the examples and run them as tests')
+option('with_tests', type : 'boolean', value : false,
+       description : 'Build the tests (needs GoogleTest, and NumPy and SciPy for the program)')
