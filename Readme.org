@@ -1,16 +1,131 @@
 * About
 This repository contains code for constructing distances between atomic
 configurations [fn:whyatomic]. The intended use-case is for generating
-covariance matrices, with an associated library. Typically this is used in
-conjunction with ~readCon~, but primary downstream users would use the bindings.
+covariance matrices. There is a program for the ~con~ files of [[https://eondocs.org][eOn]], ~atmdist~, and a
+C++ library, which consists of headers only.
 ** Features
 - Generic distances (~vector~ based)
   + Euclidean
   + Manhattan
   + Lp norm
+- Periodic distances, to the nearest image in any cell
 - Generic ~SimpleMatrix~
 - Distance operations on general matrix constructs
+* The program
+~atmdist~ prints the matrix of distances between the frames of a ~con~ file:
+
+#+begin_src sh
+atmdist examples/hop.con
+#+end_src
+
+#+begin_example
+# distances between the frames, norm: euclidean, unit: angstrom
+0 0.70710678118654757 1
+0.70710678118654757 0 0.70710678118654757
+1 0.70710678118654757 0
+#+end_example
+
+The distance between two frames is the norm of the differences of all
+coordinates. Atoms are matched by their ids, because the frames can list them in
+different orders. Every atom is taken at its nearest periodic image, for which
+all frames must have the same cell.
+
+| Option             | Meaning                                                                               |
+|--------------------+---------------------------------------------------------------------------------------|
+| ~--atoms[=FRAME]~  | Distances between the atoms of a frame, in the order of the file; by default frame 1   |
+| ~--norm=NORM~      | ~euclidean~ (default), ~manhattan~, or a number p for the Lp norm                      |
+| ~--open~           | Ignore the periodic boundaries                                                        |
+| ~--arrow=OUT~      | Write an [[https://arrow.apache.org][Arrow]] file, if ~atmdist~ was built with it                                  |
+
+Norms other than the Euclidean one need periodic lattice vectors along x, y or z.
+In other cells the nearest image depends on the norm, and ~atmdist~ stops with an
+error.
+
+The numbers have the unit of the file and enough digits to be read back exactly:
+
+#+begin_src python
+np.loadtxt("distances.txt")  # NumPy
+pyarrow.feather.read_table("distances.arrow")  # columns 1, 2, ...
+#+end_src
+
+#+begin_src R
+as.matrix(read.table("distances.txt"))
+arrow::read_ipc_file("distances.arrow")
+#+end_src
+
+* The library
+#+begin_src cpp
+#include <DistOps.hpp>
+#include <EuclideanDistance.hpp>
+#include <PeriodicDistance.hpp>
+#include <SimpleMatrix.hpp>
+#include <iostream>
+
+using namespace atmdist::distance;
+
+int main() {
+  // Each row is an atom here. It can also have all coordinates of a configuration
+  atmdist::types::SimpleMatrix<double> atoms = {{0.5, 5, 5}, {9.5, 5, 5}};
+  PeriodicDistance<EuclideanDistance<double>> distance(
+      {10, 0, 0, 0, 10, 0, 0, 0, 10}, {true, true, true});
+  std::cout << atmdist::rowwise_distances(atoms, distance)(0, 1); // 1
+}
+#+end_src
+
+The headers are found with ~pkg-config --cflags atmdist~, or with
+~dependency('atmdist')~ in Meson. They need [[https://github.com/ericniebler/range-v3][range-v3]], and ~PeriodicDistance.hpp~
+needs [[https://github.com/lode-org/minimage][minimage]]. There is another example in [[file:examples/simple_matrix.cpp][examples/simple_matrix.cpp]].
+** Other languages
+There are no bindings, because the libraries used here have their own:
+- [[https://github.com/lode-org/readcon-core][readcon-core]] reads ~con~ files from Python, Rust, C, C++, Fortran and Julia.
+- [[https://github.com/lode-org/minimage][minimage]] finds the nearest periodic images from Python, Rust, C and C++.
+- ~scipy.spatial.distance~ in Python and ~dist~ in R have the norms used here and
+  others, without periodic boundaries.
+
+The distance between the first and the last frame above is, in Python:
+
+#+begin_src python
+import minimage
+import numpy as np
+import readcon
+
+first, _, last = readcon.read_con("examples/hop.con")
+last = readcon.reorder_like(first, last)
+cell = minimage.PartialCell.from_ase(first.cell_matrix, first.pbc_effective)
+moves = [
+    cell.displacement_euclidean(p, q)
+    for p, q in zip(first.coords_array(), last.coords_array())
+]
+print(np.linalg.norm(moves))  # 1.0
+#+end_src
+
+* Building
+#+begin_src sh
+micromamba create -f environment.yml
+micromamba activate atmdist_dev
+meson setup build --prefix "$CONDA_PREFIX" --libdir lib --buildtype release
+meson install -C build
+#+end_src
+
+| Option                      | Default | Meaning                                                                        |
+|-----------------------------+---------+--------------------------------------------------------------------------------|
+| ~-Dwith_cli~                | ~auto~  | Build ~atmdist~, which needs readcon-core, minimage and [[https://github.com/nlohmann/json][nlohmann_json]]           |
+| ~-Dwith_apache_arrow~       | ~false~ | Add ~--arrow~ to ~atmdist~, which needs Arrow C++                              |
+| ~-Dwith_examples~           | ~false~ | Build the examples, and run them as tests                                      |
+| ~-Dwith_tests~              | ~false~ | Build the tests                                                                |
+
+readcon-core and minimage are built from source, with Cargo, when they are not
+installed. ~atmdist~ is left out when its libraries can not be found, unless
+~with_cli~ is ~enabled~.
 ** Development
+*** Tests
+#+begin_src sh
+meson setup build -Dwith_tests=true -Dwith_examples=true -Dwith_apache_arrow=true
+meson test -C build
+#+end_src
+
+The periodic distances are compared with the smallest distance to all images that
+can be the nearest one, in C++ and with SciPy.
 *** Developing locally
 A ~pre-commit~ job is setup on CI to enforce consistent styles, so it is best to
 set it up locally as well (using [[https://pypa.github.io/pipx][pipx]] for isolation):

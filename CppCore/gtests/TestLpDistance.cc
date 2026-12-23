@@ -26,12 +26,29 @@ TEST(LpDistance, GeneralizedLpDistance) {
   std::vector<double> vec1 = {1.0, 2.0, 3.0};
   std::vector<double> vec2 = {4.0, 5.0, 6.0};
   LpDistance<double> dist(3); // L3 distance
-  EXPECT_DOUBLE_EQ(dist(vec1, vec2), std::pow(27 + 27 + 27, 1.0/3.0));
+  EXPECT_DOUBLE_EQ(dist(vec1, vec2), std::pow(27 + 27 + 27, 1.0 / 3.0));
+}
+
+TEST(LpDistance, LargeP) {
+  // 0.1^400 is below and 10^400 above the range of a double
+  LpDistance<double> dist(400);
+  const double root = std::pow(2, 1.0 / 400);
+  EXPECT_DOUBLE_EQ(dist({0.0, 0.0}, {0.1, 0.1}), 0.1 * root);
+  EXPECT_DOUBLE_EQ(dist({0.0, 0.0}, {10.0, 10.0}), 10 * root);
+}
+
+TEST(LpDistance, SpecialValues) {
+  LpDistance<double> dist(3);
+  EXPECT_EQ(dist({}, {}), 0);
+  EXPECT_EQ(dist({0.0, 0.0}, {1.0, INFINITY}), INFINITY);
+  EXPECT_TRUE(std::isnan(dist({0.0}, {NAN})));
 }
 
 TEST(LpDistance, InvalidP) {
   EXPECT_THROW(LpDistance<double>(0), std::invalid_argument);
   EXPECT_THROW(LpDistance<double>(-1), std::invalid_argument);
+  EXPECT_THROW(LpDistance<double>{INFINITY}, std::invalid_argument);
+  EXPECT_THROW(LpDistance<double>{NAN}, std::invalid_argument);
 }
 
 TEST(LpDistance, DifferentSizeVectors) {

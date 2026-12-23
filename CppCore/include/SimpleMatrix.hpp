@@ -1,10 +1,13 @@
 #pragma once
 
 #include <cstddef>
+#include <functional>
+#include <initializer_list>
 #include <iostream>
 #include <range/v3/algorithm/copy.hpp>
 #include <range/v3/view/iota.hpp>
 #include <range/v3/view/transform.hpp>
+#include <stdexcept>
 #include <vector>
 
 namespace atmdist::types {
